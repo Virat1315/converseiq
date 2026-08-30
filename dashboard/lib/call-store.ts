@@ -187,8 +187,8 @@ export function toCsv(header: string[], rows: unknown[][]): string {
 }
 
 export function downloadCsv(filename: string, csv: string) {
-  // The BOM makes Excel read it as UTF-8 instead of the local codepage.
-  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  // The \uFEFF BOM makes Excel open the file as UTF-8 instead of the local codepage.
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

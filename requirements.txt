@@ -14,6 +14,8 @@ livekit-plugins-noise-cancellation~=0.3.0
 
 python-dotenv~=1.2
 certifi>=2024.0.0
+# Required for async HTTP calls in agent.py (_generate_assessment)
+aiohttp~=3.10
 
 # Used by call_analyzer.py, the optional post-call summary service.
 flask~=3.1

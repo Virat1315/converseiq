@@ -77,9 +77,6 @@ INITIAL_GREETING = (
     "instructions describe, then wait for their reply."
 )
 
-# If the call is inbound, or the participant was already in the room:
-fallback_greeting = INITIAL_GREETING
-
 
 # --- 2. SPEECH-TO-TEXT (STT) SETTINGS ---
 # We use Deepgram for high-speed transcription.
@@ -103,11 +100,15 @@ CARTESIA_VOICE = "f786b574-daa5-4673-aa0c-cbe3e8534c02"
 
 
 # --- 4. LARGE LANGUAGE MODEL (LLM) SETTINGS ---
-# Choose "openai" or "groq"
-DEFAULT_LLM_PROVIDER = "openai"
-DEFAULT_LLM_MODEL = "gpt-4o-mini" # OpenAI default
+# Choose "google" (Gemini), "openai", or "groq"
+DEFAULT_LLM_PROVIDER = "google"
+DEFAULT_LLM_MODEL = "gpt-4o-mini" # OpenAI default (only used when provider is "openai")
 
-# Groq Specifics (Faster inference)
+# Google Gemini (via OpenAI-compatible endpoint at generativelanguage.googleapis.com)
+GOOGLE_MODEL = "gemini-2.0-flash"      # Fast, low-latency — ideal for voice calls
+GOOGLE_TEMPERATURE = 0.7
+
+# Groq Specifics (Faster inference — keep as fallback)
 GROQ_MODEL = "llama-3.3-70b-versatile"
 GROQ_TEMPERATURE = 0.7
 

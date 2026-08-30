@@ -74,32 +74,28 @@ function readCredentials() {
   };
 }
 
-let _roomService: RoomServiceClient | null = null;
-let _sipClient: SipClient | null = null;
-let _agentDispatch: AgentDispatchClient | null = null;
-
+/**
+ * Return a fresh RoomServiceClient each time.
+ *
+ * Singletons used to be stored at module scope, but Next.js dev-mode
+ * hot-reloads re-execute the module while the old runtime is still live, so
+ * the stale client (with old credentials) keeps serving requests until the
+ * process is restarted. Per-request creation costs nothing — the SDK objects
+ * hold credentials, not open connections.
+ */
 export function getRoomService(): RoomServiceClient {
-  if (!_roomService) {
-    const c = readCredentials();
-    _roomService = new RoomServiceClient(c.url, c.apiKey, c.apiSecret);
-  }
-  return _roomService;
+  const c = readCredentials();
+  return new RoomServiceClient(c.url, c.apiKey, c.apiSecret);
 }
 
 export function getSipClient(): SipClient {
-  if (!_sipClient) {
-    const c = readCredentials();
-    _sipClient = new SipClient(c.url, c.apiKey, c.apiSecret);
-  }
-  return _sipClient;
+  const c = readCredentials();
+  return new SipClient(c.url, c.apiKey, c.apiSecret);
 }
 
 export function getAgentDispatchClient(): AgentDispatchClient {
-  if (!_agentDispatch) {
-    const c = readCredentials();
-    _agentDispatch = new AgentDispatchClient(c.url, c.apiKey, c.apiSecret);
-  }
-  return _agentDispatch;
+  const c = readCredentials();
+  return new AgentDispatchClient(c.url, c.apiKey, c.apiSecret);
 }
 
 /** The SIP trunk used for outbound calls. Throws a ConfigError if unset. */

@@ -79,6 +79,15 @@ def _build_llm(config_provider: str = None):
     """Configure the LLM provider based on config or env vars."""
     provider = (config_provider or os.getenv("LLM_PROVIDER", config.DEFAULT_LLM_PROVIDER)).lower()
 
+    if provider == "google" or provider == "gemini":
+        logger.info("Using Google Gemini LLM")
+        return openai.LLM(
+            base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+            api_key=os.getenv("GOOGLE_API_KEY"),
+            model=os.getenv("GOOGLE_MODEL", config.GOOGLE_MODEL),
+            temperature=float(os.getenv("GOOGLE_TEMPERATURE", str(config.GOOGLE_TEMPERATURE))),
+        )
+
     if provider == "groq":
         logger.info("Using Groq LLM")
         return openai.LLM(
@@ -145,8 +154,12 @@ class CallTools(llm.ToolContext):
         if len(self.transcript) < 2:
             return None
 
-        provider = (self.base_metadata.get("model_provider") or os.getenv("LLM_PROVIDER", "groq")).lower()
-        if provider == "groq":
+        provider = (self.base_metadata.get("model_provider") or os.getenv("LLM_PROVIDER", "google")).lower()
+        if provider in ("google", "gemini"):
+            url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+            key = os.getenv("GOOGLE_API_KEY")
+            model = os.getenv("GOOGLE_MODEL", config.GOOGLE_MODEL)
+        elif provider == "groq":
             url = "https://api.groq.com/openai/v1/chat/completions"
             key = os.getenv("GROQ_API_KEY")
             model = os.getenv("GROQ_MODEL", config.GROQ_MODEL)
@@ -528,7 +541,7 @@ async def entrypoint(ctx: agents.JobContext):
     else:
         # Inbound calls, or a room the user was already sitting in.
         logger.info("Participant already present. Greeting immediately.")
-        await session.generate_reply(instructions=config.fallback_greeting)
+        await session.generate_reply(instructions=config.INITIAL_GREETING)
 
 
 if __name__ == "__main__":

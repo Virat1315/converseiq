@@ -11,8 +11,11 @@ import { SESSION_COOKIE, authConfigured, authRequired, verifySession } from '@/l
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // The login screen and its endpoint must stay reachable, or there is no way in.
-  if (pathname.startsWith('/api/auth') || pathname === '/login') {
+  // Only the login form, its submit endpoint, the logout endpoint, and the
+  // auth-config probe must be reachable without a session. Every other route
+  // under /api/auth/ should still be gated.
+  const AUTH_OPEN = ['/api/auth/login', '/api/auth/logout', '/api/auth/config', '/login'];
+  if (AUTH_OPEN.includes(pathname)) {
     return NextResponse.next();
   }
 

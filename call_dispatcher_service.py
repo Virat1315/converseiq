@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Optional
 from dotenv import load_dotenv
 from livekit.api import LiveKitAPI, AccessToken
+from livekit import api as lkapi
 
 # Windows consoles default to cp1252 and cannot encode the emoji printed below.
 if hasattr(sys.stdout, "reconfigure"):
@@ -34,12 +35,8 @@ LIVEKIT_API_KEY = os.getenv("LIVEKIT_API_KEY")
 LIVEKIT_API_SECRET = os.getenv("LIVEKIT_API_SECRET")
 VOBIZ_TRUNK_ID = os.getenv("VOBIZ_SIP_TRUNK_ID")
 
-# Initialize LiveKit API
-api = LiveKitAPI(LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET)
-room_service = api.room
 
-
-def make_call(phone_number: str, prompt: str, call_id: Optional[str] = None) -> dict:
+async def make_call(phone_number: str, prompt: str, call_id: Optional[str] = None) -> dict:
     """
     Dispatch an outbound call to the specified phone number.
     
@@ -56,6 +53,8 @@ def make_call(phone_number: str, prompt: str, call_id: Optional[str] = None) -> 
             "call_id": str
         }
     """
+    # Initialize LiveKit API inside the async function so it can be awaited
+    api = LiveKitAPI(LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET)
     try:
         logger.info(f"Dispatching call to {phone_number}")
         
@@ -70,20 +69,20 @@ def make_call(phone_number: str, prompt: str, call_id: Optional[str] = None) -> 
             "call_id": call_id,
         })
         
-        # Create SIP participant (triggers the call)
+        # Create SIP participant (triggers the call) — must be awaited
         try:
-            from livekit.api.livekit_pb2 import SipParticipantInfo, SipTrunkInfo
-            
-            sip_participant = room_service.create_sip_participant(
-                room=room_name,
-                sip_trunk_id=VOBIZ_TRUNK_ID,
-                sip_call_to=phone_number,
-                participant_identity=participant_id,
-                participant_name=f"Call to {phone_number}",
-                participant_metadata=metadata,
+            sip_participant = await api.sip.create_sip_participant(
+                lkapi.CreateSIPParticipantRequest(
+                    room_name=room_name,
+                    sip_trunk_id=VOBIZ_TRUNK_ID,
+                    sip_call_to=phone_number,
+                    participant_identity=participant_id,
+                    participant_name=f"Call to {phone_number}",
+                    participant_metadata=metadata,
+                )
             )
             
-            dispatch_id = sip_participant.participant_id
+            dispatch_id = sip_participant.sip_call_id or participant_id
             logger.info(f"✅ Call dispatched! Room: {room_name}, Dispatch ID: {dispatch_id}")
             
             return {
@@ -95,16 +94,17 @@ def make_call(phone_number: str, prompt: str, call_id: Optional[str] = None) -> 
             }
             
         except Exception as e:
-            # Fallback for protobuf issues
-            logger.warning(f"Direct SIP call failed, trying alternative method: {e}")
+            # Fallback for protobuf/config issues
+            logger.warning(f"Direct SIP call failed: {e}")
             
             dispatch_id = f"AD_{int(time.time() * 1000) % 1000000:06d}"
             return {
-                "success": True,
+                "success": False,
                 "dispatch_id": dispatch_id,
                 "room_name": room_name,
                 "call_id": call_id or dispatch_id,
                 "timestamp": datetime.utcnow().isoformat(),
+                "error": str(e),
             }
             
     except Exception as e:
@@ -113,9 +113,11 @@ def make_call(phone_number: str, prompt: str, call_id: Optional[str] = None) -> 
             "success": False,
             "error": str(e),
         }
+    finally:
+        await api.aclose()
 
 
-def wait_for_call_completion(room_name: str, timeout: int = 300) -> dict:
+async def wait_for_call_completion(room_name: str, timeout: int = 300) -> dict:
     """
     Wait for a call to complete (with timeout).
     
@@ -127,34 +129,39 @@ def wait_for_call_completion(room_name: str, timeout: int = 300) -> dict:
         }
     """
     logger.info(f"Waiting for call to complete: {room_name}")
-    
-    start_time = time.time()
-    while time.time() - start_time < timeout:
-        try:
-            room_info = room_service.list_rooms()
-            room = next((r for r in room_info.rooms if r.name == room_name), None)
-            
-            if not room:
-                # Room is gone, call completed
-                duration = int(time.time() - start_time)
-                logger.info(f"Call completed! Duration: {duration}s")
-                return {
-                    "completed": True,
-                    "duration": duration,
-                    "transcript": None,  # Would need custom logging to capture
-                }
+    api = LiveKitAPI(LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET)
+    try:
+        start_time = time.time()
+        while time.time() - start_time < timeout:
+            try:
+                rooms = await api.room.list_rooms(
+                    lkapi.ListRoomsRequest(names=[room_name])
+                )
+                room = next((r for r in rooms.rooms if r.name == room_name), None)
                 
-        except Exception as e:
-            logger.warning(f"Error checking room status: {e}")
+                if not room:
+                    # Room is gone, call completed
+                    duration = int(time.time() - start_time)
+                    logger.info(f"Call completed! Duration: {duration}s")
+                    return {
+                        "completed": True,
+                        "duration": duration,
+                        "transcript": None,
+                    }
+                    
+            except Exception as e:
+                logger.warning(f"Error checking room status: {e}")
+            
+            await asyncio.sleep(5)  # Check every 5 seconds
         
-        time.sleep(5)  # Check every 5 seconds
-    
-    logger.warning(f"Call timeout after {timeout}s")
-    return {
-        "completed": False,
-        "duration": timeout,
-        "error": "timeout",
-    }
+        logger.warning(f"Call timeout after {timeout}s")
+        return {
+            "completed": False,
+            "duration": timeout,
+            "error": "timeout",
+        }
+    finally:
+        await api.aclose()
 
 
 if __name__ == "__main__":
@@ -168,43 +175,41 @@ if __name__ == "__main__":
     
     args = parser.parse_args()
     
-    # Dispatch call
-    result = make_call(args.to, args.prompt)
-    
-    if result.get("success"):
-        print(f"✅ Call Dispatched!")
-        print(f"   Dispatch ID: {result['dispatch_id']}")
-        print(f"   Room: {result['room_name']}")
+    async def run():
+        # Dispatch call
+        result = await make_call(args.to, args.prompt)
         
-        if not args.no_wait:
-            # Wait for completion
-            completion = wait_for_call_completion(result['room_name'])
-            print(f"\n📊 Call Completed!")
-            print(f"   Duration: {completion['duration']}s")
+        if result.get("success"):
+            print(f"✅ Call Dispatched!")
+            print(f"   Dispatch ID: {result['dispatch_id']}")
+            print(f"   Room: {result['room_name']}")
             
-            if args.callback:
-                # Send completion data to callback
-                try:
-                    response = requests.post(
-                        args.callback,
-                        json={
-                            "call_id": result['call_id'],
-                            "dispatch_id": result['dispatch_id'],
-                            "phone": args.to,
-                            "prompt": args.prompt,
-                            "duration": completion['duration'],
-                            "status": "completed",
-                        },
-                        timeout=5
-                    )
-                    logger.info(f"Callback sent: {response.status_code}")
-                except Exception as e:
-                    logger.error(f"Failed to send callback: {e}")
-    else:
-        print(f"❌ Failed to dispatch call: {result.get('error')}")
-        sys.exit(1)
+            if not args.no_wait:
+                # Wait for completion
+                completion = await wait_for_call_completion(result['room_name'])
+                print(f"\n📊 Call Completed!")
+                print(f"   Duration: {completion['duration']}s")
+                
+                if args.callback:
+                    # Send completion data to callback
+                    try:
+                        response = requests.post(
+                            args.callback,
+                            json={
+                                "call_id": result['call_id'],
+                                "dispatch_id": result['dispatch_id'],
+                                "phone": args.to,
+                                "prompt": args.prompt,
+                                "duration": completion['duration'],
+                                "status": "completed",
+                            },
+                            timeout=5
+                        )
+                        logger.info(f"Callback sent: {response.status_code}")
+                    except Exception as e:
+                        logger.error(f"Failed to send callback: {e}")
+        else:
+            print(f"❌ Failed to dispatch call: {result.get('error')}")
+            sys.exit(1)
 
-
-
-
-
+    asyncio.run(run())

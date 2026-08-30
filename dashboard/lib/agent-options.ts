@@ -29,13 +29,14 @@ export interface ModelOption {
 }
 
 export const MODELS: ModelOption[] = [
-  { id: 'groq', label: 'Groq — Llama 3.3 70B', hint: 'Fastest responses. Needs GROQ_API_KEY.' },
+  { id: 'google', label: 'Google — Gemini 2.0 Flash', hint: 'Fast and reliable. Needs GOOGLE_API_KEY.' },
+  { id: 'groq', label: 'Groq — Llama 3.3 70B', hint: 'Very fast responses. Needs GROQ_API_KEY.' },
   { id: 'openai', label: 'OpenAI — GPT-4o mini', hint: 'Most consistent. Needs OPENAI_API_KEY.' },
 ];
 
-// Default to the Sarvam voice + Groq model, the pair that needs no OpenAI key.
+// Default to Sarvam voice + Google Gemini model.
 export const DEFAULT_VOICE = 'anushka';
-export const DEFAULT_MODEL = 'groq';
+export const DEFAULT_MODEL = 'google';
 
 /**
  * Sarvam speaks far more than Hindi. The agent asks which the candidate

@@ -164,7 +164,7 @@ error means nobody is answering the job. Two usual causes:
 
 The agent joined but its plugins failed — usually a missing key. Check its logs.
 The voice you picked in the dashboard determines which key it needs:
-`OPENAI_API_KEY` for Alloy/Echo/Shimmer, `SARVAM_API_KEY` for Anushka/Aravind,
+`OPENAI_API_KEY` for Alloy/Echo/Shimmer, `SARVAM_API_KEY` for Priya/Rahul,
 plus `DEEPGRAM_API_KEY` for transcription and `GROQ_API_KEY` if the model is Groq.
 
 ### If a call fails immediately

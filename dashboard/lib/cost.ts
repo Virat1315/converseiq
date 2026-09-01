@@ -27,7 +27,7 @@ export interface Rates {
 /**
  * Defaults in INR, since the trunk and voices here are Indian. Figures are
  * order-of-magnitude: Vobiz-style domestic termination, Deepgram nova pay-as-you-go,
- * Sarvam TTS, Groq Llama 3.3, LiveKit Cloud.
+ * Sarvam TTS, Groq GPT-OSS, LiveKit Cloud.
  */
 export const DEFAULT_RATES: Rates = {
   sipPerMin: 0.6,

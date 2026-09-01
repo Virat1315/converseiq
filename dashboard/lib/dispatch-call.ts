@@ -1,5 +1,6 @@
 'use client';
 
+import { VOICES } from './agent-options';
 import { callStore, type CallRecord } from './call-store';
 import { buildAgentInstructions, type CampaignCriteria } from './screening';
 
@@ -34,6 +35,11 @@ export async function dispatchScreeningCall(args: DispatchArgs): Promise<Dispatc
   const spokenName = name === phone ? undefined : name;
   const screeningInstructions = buildAgentInstructions(criteria, spokenName);
 
+  // Which vendor owns this voice. The agent used to be handed `modelProvider`
+  // here, which names the LLM, not the voice — so a Gemini call always fell
+  // through to OpenAI TTS. VOICES already records the real owner; send that.
+  const ttsProvider = VOICES.find((v) => v.id === voiceId)?.provider;
+
   const record = callStore.add({
     name,
     phone,
@@ -55,6 +61,7 @@ export async function dispatchScreeningCall(args: DispatchArgs): Promise<Dispatc
         language: criteria.language,
         voiceId,
         modelProvider,
+        ttsProvider,
       }),
     });
     const data = await res.json();

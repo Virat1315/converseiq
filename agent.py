@@ -42,8 +42,11 @@ def _build_tts(config_provider: str = None, config_voice: str = None, config_lan
     # Priority: Config > Env Var > Default
     provider = (config_provider or os.getenv("TTS_PROVIDER", config.DEFAULT_TTS_PROVIDER)).lower()
     
-    # If using Sarvam Voice names (Anushka/Aravind), force Sarvam provider
-    if config_voice in ["anushka", "aravind", "amartya", "dhruv"]:
+    # A Sarvam speaker can only be spoken by Sarvam, so the voice settles the
+    # provider regardless of what was configured. The dashboard now sends
+    # tts_provider explicitly; this stays as the safety net for CLI calls and
+    # for a voice picked straight out of .env.
+    if config_voice in config.SARVAM_VOICES:
         provider = "sarvam"
 
     if provider == "cartesia":
@@ -56,7 +59,7 @@ def _build_tts(config_provider: str = None, config_voice: str = None, config_lan
         logger.info(f"Using Sarvam TTS (Voice: {config_voice})")
         model = os.getenv("SARVAM_TTS_MODEL", config.SARVAM_MODEL)
         # Use dynamic voice or env var or default
-        voice = config_voice or os.getenv("SARVAM_VOICE", "anushka")
+        voice = config_voice or os.getenv("SARVAM_VOICE", "priya")
         # The campaign's language wins: it is what the agent offered the
         # candidate, so the voice has to be able to speak it.
         language = config_language or os.getenv("SARVAM_LANGUAGE", config.SARVAM_LANGUAGE)
@@ -381,6 +384,38 @@ class OutboundAssistant(Agent):
 
 
 
+# A SIP leg reports itself through the `sip.callStatus` participant attribute,
+# which runs dialing -> ringing -> active, then hangup. Only "active" means a
+# human is on the line.
+_ANSWERED = "active"
+_CALL_OVER = ("hangup", "failed", "automation")
+
+
+class CallNotAnswered(Exception):
+    """The far end hung up, was busy, or the carrier rejected the leg."""
+
+
+async def _wait_until_answered(participant, timeout: float = 90) -> None:
+    """
+    Block until the carrier reports the call as picked up.
+
+    LiveKit adds the SIP participant to the room as soon as it starts dialling,
+    so `wait_for_participant()` returns while the phone is still ringing. The
+    dashboard's own status route makes the same distinction — it shows "ringing"
+    for a SIP participant that is present but not yet ACTIVE.
+    """
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    while loop.time() < deadline:
+        status = participant.attributes.get("sip.callStatus")
+        if status == _ANSWERED:
+            return
+        if status in _CALL_OVER:
+            raise CallNotAnswered(f"call ended before pickup ({status})")
+        await asyncio.sleep(0.2)
+    raise asyncio.TimeoutError
+
+
 async def entrypoint(ctx: agents.JobContext):
     """
     Main entrypoint for the agent.
@@ -391,8 +426,14 @@ async def entrypoint(ctx: agents.JobContext):
     3. Initiates the SIP call to the phone number.
     4. Waits for answer before speaking.
     """
-    logger.info(f"Connecting to room: {ctx.room.name}")
-    
+    # Connect before reading anything off the room. Until this returns, ctx.room
+    # holds an empty RoomInfo, so `ctx.room.metadata` is "" and `ctx.room.name`
+    # is blank — the room-metadata block below would silently find nothing.
+    # AgentSession.start() would connect for us, but only later, which is too
+    # late for the config we need to build the session in the first place.
+    await ctx.connect()
+    logger.info(f"Connected to room: {ctx.room.name}")
+
     # parse the phone number AND config from the metadata
     phone_number = None
     config_dict = {}
@@ -431,8 +472,12 @@ async def entrypoint(ctx: agents.JobContext):
         vad=silero.VAD.load(),
         stt=deepgram.STT(model=config.STT_MODEL, language=config.STT_LANGUAGE), 
         llm=_build_llm(config_dict.get("model_provider")),
+        # `model_provider` names the LLM ("google"/"groq"/"openai"), not the
+        # voice vendor. Passing it here made _build_tts fall through to OpenAI
+        # for every Gemini and Groq call, ignoring TTS_PROVIDER entirely — and
+        # calls went silent whenever OPENAI_API_KEY was not set.
         tts=_build_tts(
-            config_dict.get("model_provider"),
+            config_dict.get("tts_provider"),
             config_dict.get("voice_id"),
             config_dict.get("language"),
         ),
@@ -525,7 +570,12 @@ async def entrypoint(ctx: agents.JobContext):
         logger.info("Waiting for the callee to answer...")
         try:
             participant = await asyncio.wait_for(ctx.wait_for_participant(), timeout=90)
-            logger.info(f"Callee joined ({participant.identity}). Greeting.")
+            # The SIP participant is put in the room the moment dialling starts,
+            # so its arrival only means the phone is ringing. Waiting on that
+            # alone spent the whole opening into a ringing handset, and the
+            # candidate picked up to an agent that had already finished talking.
+            await _wait_until_answered(participant, timeout=90)
+            logger.info(f"Callee answered ({participant.identity}). Greeting.")
             # Defer to the OPENING section of the campaign script rather than a
             # generic greeting here — that is where the candidate's name, the
             # role, and the English-or-Hindi question live.
@@ -537,6 +587,9 @@ async def entrypoint(ctx: agents.JobContext):
             )
         except asyncio.TimeoutError:
             logger.warning("Callee never answered within 90s. Ending the job.")
+            ctx.shutdown()
+        except CallNotAnswered as e:
+            logger.info(f"No conversation to have: {e}")
             ctx.shutdown()
     else:
         # Inbound calls, or a room the user was already sitting in.

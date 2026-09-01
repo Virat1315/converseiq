@@ -43,6 +43,7 @@ export async function POST(request: Request) {
       callId: body.callId as string | undefined,
       modelProvider: body.modelProvider as string | undefined,
       voiceId: body.voiceId as string | undefined,
+      ttsProvider: body.ttsProvider as string | undefined,
       candidateName: body.candidateName as string | undefined,
       screeningInstructions: body.screeningInstructions as string | undefined,
       language: body.language as string | undefined,

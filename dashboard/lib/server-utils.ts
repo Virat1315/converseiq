@@ -130,8 +130,10 @@ export interface DispatchOptions {
   callId?: string;
   /** "groq" | "openai" — read by agent.py from room metadata. */
   modelProvider?: string;
-  /** TTS voice id, e.g. "alloy" or "anushka" — read by agent.py. */
+  /** TTS voice id, e.g. "alloy" or "priya" — read by agent.py. */
   voiceId?: string;
+  /** Which vendor speaks: "openai" | "sarvam" | "cartesia" | "deepgram". */
+  ttsProvider?: string;
   /** Candidate name, so the agent can greet them properly. */
   candidateName?: string;
   /**
@@ -164,6 +166,7 @@ export async function dispatchCall(opts: DispatchOptions): Promise<DispatchResul
     callId,
     modelProvider,
     voiceId,
+    ttsProvider,
     candidateName,
     screeningInstructions,
     language,
@@ -201,6 +204,9 @@ export async function dispatchCall(opts: DispatchOptions): Promise<DispatchResul
     call_id: callId || roomName,
     model_provider: modelProvider,
     voice_id: voiceId,
+    // Kept separate from model_provider: one picks the brain, the other the
+    // mouth, and conflating them silently routed every call to OpenAI TTS.
+    tts_provider: ttsProvider,
     candidate_name: candidateName,
     screening_instructions: screeningInstructions,
     language: language,

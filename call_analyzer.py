@@ -12,6 +12,8 @@ from dotenv import load_dotenv
 from flask import Flask, request, jsonify
 from openai import OpenAI
 
+import config
+
 # Load environment variables
 load_dotenv()
 
@@ -58,7 +60,8 @@ def generate_call_summary(transcript: str, prompt: str) -> dict:
     """
     try:
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            # Read from config so a decommissioned model is fixed in one place.
+            model=os.getenv("GROQ_MODEL", config.GROQ_MODEL),
             messages=[
                 {
                     "role": "system",

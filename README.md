@@ -54,7 +54,7 @@ AI Voice Response
 | Frontend | Next.js, TypeScript |
 | Voice Infrastructure | LiveKit |
 | Speech Recognition | Deepgram |
-| Large Language Model | Groq (Llama 3.3) |
+| Large Language Model | Google Gemini 3.6 Flash (Groq GPT-OSS as fallback) |
 | Deployment | Docker |
 
 ---
@@ -276,8 +276,8 @@ cd dashboard && vercel
 
 Update the model inside `config.py` to a supported Groq model such as:
 
-- `llama-3.3-70b-versatile`
-- `llama-3.1-8b-instant`
+- `openai/gpt-oss-120b`
+- `openai/gpt-oss-20b`
 
 Restart the agent.
 

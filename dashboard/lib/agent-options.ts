@@ -14,9 +14,12 @@ export interface VoiceOption {
   requiresKey: 'OPENAI_API_KEY' | 'SARVAM_API_KEY';
 }
 
+// Sarvam ids must be speakers that bulbul:v3 accepts — v3 dropped anushka and
+// aravind, and an unknown speaker fails the whole request, so the call connects
+// to silence. Keep this in step with SARVAM_VOICES in config.py.
 export const VOICES: VoiceOption[] = [
-  { id: 'anushka', label: 'Anushka — Indian English/Hindi', provider: 'sarvam', requiresKey: 'SARVAM_API_KEY' },
-  { id: 'aravind', label: 'Aravind — Indian English/Hindi', provider: 'sarvam', requiresKey: 'SARVAM_API_KEY' },
+  { id: 'priya', label: 'Priya — Indian English/Hindi', provider: 'sarvam', requiresKey: 'SARVAM_API_KEY' },
+  { id: 'rahul', label: 'Rahul — Indian English/Hindi', provider: 'sarvam', requiresKey: 'SARVAM_API_KEY' },
   { id: 'alloy', label: 'Alloy — neutral, US', provider: 'openai', requiresKey: 'OPENAI_API_KEY' },
   { id: 'echo', label: 'Echo — warm, US', provider: 'openai', requiresKey: 'OPENAI_API_KEY' },
   { id: 'shimmer', label: 'Shimmer — bright, US', provider: 'openai', requiresKey: 'OPENAI_API_KEY' },
@@ -29,13 +32,13 @@ export interface ModelOption {
 }
 
 export const MODELS: ModelOption[] = [
-  { id: 'google', label: 'Google — Gemini 2.0 Flash', hint: 'Fast and reliable. Needs GOOGLE_API_KEY.' },
-  { id: 'groq', label: 'Groq — Llama 3.3 70B', hint: 'Very fast responses. Needs GROQ_API_KEY.' },
+  { id: 'google', label: 'Google — Gemini 3.6 Flash', hint: 'Fast and reliable. Needs GOOGLE_API_KEY.' },
+  { id: 'groq', label: 'Groq — GPT-OSS 120B', hint: 'Very fast responses. Needs GROQ_API_KEY.' },
   { id: 'openai', label: 'OpenAI — GPT-4o mini', hint: 'Most consistent. Needs OPENAI_API_KEY.' },
 ];
 
 // Default to Sarvam voice + Google Gemini model.
-export const DEFAULT_VOICE = 'anushka';
+export const DEFAULT_VOICE = 'priya';
 export const DEFAULT_MODEL = 'google';
 
 /**

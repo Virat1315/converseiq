@@ -88,11 +88,23 @@ STT_LANGUAGE = "en"   # "en" supports multi-language code switching in Nova 2
 # --- 3. TEXT-TO-SPEECH (TTS) SETTINGS ---
 # Choose your voice provider: "openai", "sarvam" (Indian voices), or "cartesia" (Ultra-fast)
 DEFAULT_TTS_PROVIDER = "openai" 
-DEFAULT_TTS_VOICE = "alloy"      # OpenAI: alloy, echo, shimmer | Sarvam: anushka, aravind
+DEFAULT_TTS_VOICE = "alloy"      # OpenAI: alloy, echo, shimmer | Sarvam: priya, rahul
 
 # Sarvam AI Specifics (for Indian Context)
-SARVAM_MODEL = "bulbul:v2"
+# bulbul:v2 was retired and now 400s on every request — the agent had a working
+# LLM and nothing to speak with, so calls connected to dead air. v3 also dropped
+# the old anushka/aravind speakers; SARVAM_VOICES below is the v3 set.
+SARVAM_MODEL = "bulbul:v3"
 SARVAM_LANGUAGE = "en-IN" # or hi-IN
+
+# Speakers bulbul:v3 accepts. Used to decide whether a configured voice belongs
+# to Sarvam, so a new voice only has to be added here.
+SARVAM_VOICES = (
+    "aditya", "ritu", "ashutosh", "priya", "neha", "rahul", "pooja", "rohan",
+    "simran", "kavya", "amit", "dev", "ishita", "shreya", "ratan", "varun",
+    "manan", "sumit", "roopa", "kabir", "aayan", "shubh", "advait", "anand",
+    "tanya", "tarun",
+)
 
 # Cartesia Specifics
 CARTESIA_MODEL = "sonic-2"
@@ -105,11 +117,17 @@ DEFAULT_LLM_PROVIDER = "google"
 DEFAULT_LLM_MODEL = "gpt-4o-mini" # OpenAI default (only used when provider is "openai")
 
 # Google Gemini (via OpenAI-compatible endpoint at generativelanguage.googleapis.com)
-GOOGLE_MODEL = "gemini-2.0-flash"      # Fast, low-latency — ideal for voice calls
+GOOGLE_MODEL = "gemini-3.6-flash"     # Fast, low-latency — ideal for voice calls.
+                                      # Google retires older ids outright: a retired model
+                                      # 404s on every turn, the agent produces no text, and
+                                      # the callee hears an open line with nobody on it.
+                                      # Check https://ai.google.dev/gemini-api/docs/models
+                                      # if calls ever go silent again.
 GOOGLE_TEMPERATURE = 0.7
 
 # Groq Specifics (Faster inference — keep as fallback)
-GROQ_MODEL = "llama-3.3-70b-versatile"
+# Groq dropped the whole Llama 3.3 line; llama-3.3-70b-versatile now 404s.
+GROQ_MODEL = "openai/gpt-oss-120b"
 GROQ_TEMPERATURE = 0.7
 
 

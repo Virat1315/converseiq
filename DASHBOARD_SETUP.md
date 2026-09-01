@@ -211,7 +211,7 @@ Place a batch of calls, dialled sequentially. Maximum 50 per request.
 {
   "numbers": ["+915550100013", "+919988776655"],
   "prompt": "Campaign script",
-  "voiceId": "anushka",
+  "voiceId": "priya",
   "modelProvider": "groq"
 }
 ```
@@ -322,7 +322,7 @@ reason.
 ### Reaches "Connected" but nobody speaks
 `python agent.py start` is not running, or it crashed on a missing key. The
 voice you selected decides which key it needs: `OPENAI_API_KEY` for
-Alloy/Echo/Shimmer, `SARVAM_API_KEY` for Anushka/Aravind. `DEEPGRAM_API_KEY` is
+Alloy/Echo/Shimmer, `SARVAM_API_KEY` for Priya/Rahul. `DEEPGRAM_API_KEY` is
 always needed, and `GROQ_API_KEY` when the model is Groq.
 
 ### Dashboard not loading

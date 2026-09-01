@@ -54,7 +54,7 @@ AI Voice Response
 | Frontend | Next.js, TypeScript |
 | Voice Infrastructure | LiveKit |
 | Speech Recognition | Deepgram |
-| Large Language Model | Google Gemini 3.6 Flash (Groq GPT-OSS as fallback) |
+| Large Language Model | Google Gemini 3.5 Flash Lite (Groq GPT-OSS as fallback) |
 | Deployment | Docker |
 
 ---

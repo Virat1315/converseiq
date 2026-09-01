@@ -33,6 +33,14 @@ logger = logging.getLogger("outbound-agent")
 
 import config
 
+# Gemini's OpenAI-compatible endpoint rejects a request whose only message is
+# the system prompt — "GenerateContentRequest.contents: contents is not
+# specified" — and an opening line is exactly that shape: nobody has spoken yet.
+# The greeting therefore failed on every Google-backed call and the candidate
+# heard nothing until they spoke first. One user turn marking the pickup gives
+# the request its contents, and reads the same way to Groq and OpenAI.
+CALL_CONNECTED = "[The candidate has just picked up the phone.]"
+
 # TRUNK ID - Now loaded from config.py
 # You can find this by running 'python setup_trunk.py --list' or checking LiveKit Dashboard 
 
@@ -120,6 +128,10 @@ class CallTools(llm.ToolContext):
     def record_line(self, role: str, text: str):
         text = (text or "").strip()
         if not text:
+            return
+        # Scene-setting we inject to satisfy Gemini, not something the candidate
+        # said. It must never reach the hiring team's transcript.
+        if text == CALL_CONNECTED:
             return
         self.transcript.append(
             {
@@ -395,6 +407,14 @@ class CallNotAnswered(Exception):
     """The far end hung up, was busy, or the carrier rejected the leg."""
 
 
+async def _deliver_opening(session) -> None:
+    """Speak the opening line, now that the candidate is actually on the line."""
+    await session.generate_reply(
+        user_input=CALL_CONNECTED,
+        instructions=config.INITIAL_GREETING,
+    )
+
+
 async def _wait_until_answered(participant, timeout: float = 90) -> None:
     """
     Block until the carrier reports the call as picked up.
@@ -549,16 +569,11 @@ async def entrypoint(ctx: agents.JobContext):
                 )
             )
             logger.info("Call answered! Agent is now listening.")
-            
-            # Note: We do NOT generate an initial reply here immediately.
-            # Usually for outbound, we want to hear "Hello?" from the user first,
-            # OR we can speak immediately. 
-            # If you want the agent to speak first, uncomment the lines below:
-            
-            await session.generate_reply(
-                instructions=config.INITIAL_GREETING
-            )
-            
+
+            # wait_until_answered above means the callee really is on the line,
+            # so speak first rather than waiting for them to say "Hello?".
+            await _deliver_opening(session)
+
         except Exception as e:
             logger.error(f"Failed to place outbound call: {e}")
             # Ensure we clean up if the call fails
@@ -579,12 +594,7 @@ async def entrypoint(ctx: agents.JobContext):
             # Defer to the OPENING section of the campaign script rather than a
             # generic greeting here — that is where the candidate's name, the
             # role, and the English-or-Hindi question live.
-            await session.generate_reply(
-                instructions=(
-                    "The candidate has just answered the phone. Deliver your OPENING "
-                    "exactly as your instructions describe, then wait for their reply."
-                )
-            )
+            await _deliver_opening(session)
         except asyncio.TimeoutError:
             logger.warning("Callee never answered within 90s. Ending the job.")
             ctx.shutdown()
@@ -594,7 +604,7 @@ async def entrypoint(ctx: agents.JobContext):
     else:
         # Inbound calls, or a room the user was already sitting in.
         logger.info("Participant already present. Greeting immediately.")
-        await session.generate_reply(instructions=config.INITIAL_GREETING)
+        await _deliver_opening(session)
 
 
 if __name__ == "__main__":

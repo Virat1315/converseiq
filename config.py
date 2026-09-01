@@ -117,12 +117,15 @@ DEFAULT_LLM_PROVIDER = "google"
 DEFAULT_LLM_MODEL = "gpt-4o-mini" # OpenAI default (only used when provider is "openai")
 
 # Google Gemini (via OpenAI-compatible endpoint at generativelanguage.googleapis.com)
-GOOGLE_MODEL = "gemini-3.6-flash"     # Fast, low-latency — ideal for voice calls.
-                                      # Google retires older ids outright: a retired model
-                                      # 404s on every turn, the agent produces no text, and
-                                      # the callee hears an open line with nobody on it.
-                                      # Check https://ai.google.dev/gemini-api/docs/models
-                                      # if calls ever go silent again.
+GOOGLE_MODEL = "gemini-3.5-flash-lite"  # Voice needs a reply inside ~1s.
+# Measured against this exact system prompt: the -lite model answers in ~1.4s,
+# while plain gemini-3.6-flash took 56s because Gemini 3.x reasons before every
+# reply. That blows past the agent's LLM timeout, so the greeting never renders
+# and the candidate hears an open line with nobody on it.
+#
+# Google also retires ids outright, and a retired model 404s on every turn for
+# the same silent result. Check https://ai.google.dev/gemini-api/docs/models
+# if calls ever go quiet again.
 GOOGLE_TEMPERATURE = 0.7
 
 # Groq Specifics (Faster inference — keep as fallback)

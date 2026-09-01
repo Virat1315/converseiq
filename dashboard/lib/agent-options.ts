@@ -32,7 +32,7 @@ export interface ModelOption {
 }
 
 export const MODELS: ModelOption[] = [
-  { id: 'google', label: 'Google — Gemini 3.6 Flash', hint: 'Fast and reliable. Needs GOOGLE_API_KEY.' },
+  { id: 'google', label: 'Google — Gemini 3.5 Flash Lite', hint: 'Fast and reliable. Needs GOOGLE_API_KEY.' },
   { id: 'groq', label: 'Groq — GPT-OSS 120B', hint: 'Very fast responses. Needs GROQ_API_KEY.' },
   { id: 'openai', label: 'OpenAI — GPT-4o mini', hint: 'Most consistent. Needs OPENAI_API_KEY.' },
 ];

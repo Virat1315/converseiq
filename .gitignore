@@ -1,6 +1,9 @@
 # Environment variables
 .env
 .env.local
+# Hand-made backups hold the same live keys as .env itself.
+.env.backup*
+.env.*.bak
 
 # Python
 .venv/

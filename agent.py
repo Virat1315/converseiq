@@ -67,7 +67,18 @@ def _build_tts(config_provider: str = None, config_voice: str = None, config_lan
         logger.info(f"Using Sarvam TTS (Voice: {config_voice})")
         model = os.getenv("SARVAM_TTS_MODEL", config.SARVAM_MODEL)
         # Use dynamic voice or env var or default
-        voice = config_voice or os.getenv("SARVAM_VOICE", "priya")
+        voice = config_voice or os.getenv("SARVAM_VOICE", config.SARVAM_DEFAULT_VOICE)
+        # Sarvam rejects the whole request for an unknown speaker, which costs
+        # the entire call rather than one setting. A dashboard still serving the
+        # retired anushka/aravind list would do exactly that, so fall back to a
+        # speaker this model definitely has and say so in the log.
+        if voice not in config.SARVAM_VOICES:
+            fallback = config.SARVAM_DEFAULT_VOICE
+            logger.warning(
+                f"Sarvam voice {voice!r} is not available on {model}; "
+                f"falling back to {fallback!r}."
+            )
+            voice = fallback
         # The campaign's language wins: it is what the agent offered the
         # candidate, so the voice has to be able to speak it.
         language = config_language or os.getenv("SARVAM_LANGUAGE", config.SARVAM_LANGUAGE)

@@ -106,6 +106,10 @@ SARVAM_VOICES = (
     "tanya", "tarun",
 )
 
+# Used when nothing is configured, and as the fallback when a configured voice
+# is not one this model accepts.
+SARVAM_DEFAULT_VOICE = "priya"
+
 # Cartesia Specifics
 CARTESIA_MODEL = "sonic-2"
 CARTESIA_VOICE = "f786b574-daa5-4673-aa0c-cbe3e8534c02"

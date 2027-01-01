@@ -3,6 +3,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import {
   CirclePlay,
+  Workflow,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -15,6 +16,7 @@ import OverviewView from '@/components/views/OverviewView';
 import ResultsView from '@/components/views/ResultsView';
 import CandidateView from '@/components/views/CandidateView';
 import GuideView from '@/components/views/GuideView';
+import SystemView from '@/components/views/SystemView';
 import { Badge, Button } from '@/components/ui';
 import { callStore, criteriaStore } from '@/lib/call-store';
 import { hrefFor, navigate, useRoute, type View } from '@/lib/route';
@@ -26,6 +28,7 @@ const NAV: Array<{ view: View; label: string; icon: React.ReactNode }> = [
   { view: 'campaign', label: 'Campaign', icon: <SlidersHorizontal size={16} /> },
   { view: 'candidates', label: 'Candidates', icon: <Users size={16} /> },
   { view: 'results', label: 'Results', icon: <ListChecks size={16} /> },
+  { view: 'system', label: 'System', icon: <Workflow size={16} /> },
   { view: 'guide', label: 'How it works', icon: <CirclePlay size={16} /> },
 ];
 
@@ -34,6 +37,7 @@ const TITLES: Record<View, string> = {
   campaign: 'Campaign',
   candidates: 'Candidates',
   results: 'Results',
+  system: 'System',
   guide: 'How it works',
   candidate: 'Candidate',
 };
@@ -180,6 +184,7 @@ export default function Dashboard() {
           {route.view === 'candidate' && (
             <CandidateView calls={calls} criteria={criteria} id={route.id!} />
           )}
+          {route.view === 'system' && <SystemView calls={calls} criteria={criteria} health={health} />}
           {route.view === 'guide' && <GuideView />}
         </main>
       </div>

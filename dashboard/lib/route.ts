@@ -9,7 +9,7 @@ import { useMemo, useSyncExternalStore } from 'react';
  * queue with it. Keeping every view inside one client page, addressed by the
  * URL hash, gives shareable links and a working Back button without that.
  */
-export type View = 'overview' | 'campaign' | 'candidates' | 'results' | 'guide' | 'candidate';
+export type View = 'overview' | 'campaign' | 'candidates' | 'results' | 'system' | 'guide' | 'candidate';
 
 export interface Route {
   view: View;
@@ -17,7 +17,7 @@ export interface Route {
   id?: string;
 }
 
-const TOP_LEVEL: View[] = ['overview', 'campaign', 'candidates', 'results', 'guide'];
+const TOP_LEVEL: View[] = ['overview', 'campaign', 'candidates', 'results', 'system', 'guide'];
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);

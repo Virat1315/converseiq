@@ -48,7 +48,7 @@ Spoken reply to the candidate
 
 ## 🖥️ The console
 
-The dashboard is a sidebar console with five pages:
+The dashboard is a sidebar console with six pages:
 
 | Page | What it is for |
 |---|---|
@@ -57,6 +57,7 @@ The dashboard is a sidebar console with five pages:
 | Candidates | Import a spreadsheet or add numbers, pick a voice, start the calls |
 | Results | Every candidate in a sortable, searchable table, with CSV export |
 | Candidate | One person: score breakdown, AI report, transcript, call cost, call again |
+| System | The whole pipeline as a clickable diagram, with live setup status and a sample call you can play through it |
 
 **Try it without a phone line:** press *Load sample campaign* on Overview. It
 fills the console with twelve made-up candidates, labelled as sample data

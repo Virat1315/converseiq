@@ -1,21 +1,23 @@
 # ConverseIQ
 
-> **Enterprise AI Voice Platform for intelligent customer conversations, automated calling, live transcription, and AI-powered voice workflows.**
+> **AI voice platform that runs first-round candidate screening calls: it phones each candidate, asks a short scripted set of questions, and ranks everyone for the recruiter.**
 
-ConverseIQ is a production-ready AI voice platform that enables businesses to automate customer interactions using Large Language Models (LLMs), real-time speech recognition, and natural voice synthesis. It supports intelligent outbound calling, live transcription, AI-generated responses, call routing, and a web dashboard for managing conversations.
+ConverseIQ replaces the recruiter's first screening call. Upload a list of candidates, set what the role needs, and an AI agent places the calls, asks the questions by voice, records the answers, and shows a ranked shortlist with a transcript and a written report for each call.
+
+It is a working project, not a hosted product: call history is kept in the browser (`localStorage`), so it suits one recruiter on one machine. The same pipeline can run other short outbound calls, and the dashboard ships a few example prompts for those.
 
 ---
 
 ## 🚀 Features
 
 - 🎙️ Real-time AI voice conversations
-- 📋 **Structured phone screening** — up to 4 questions, asked on script
-- 🏆 **Automatic scoring and ranking** of candidates by best match
+- 📋 **Structured phone screening** — up to 5 questions, asked on script
+- 🏆 **Automatic scoring and ranking** of candidates by best match, done by fixed rules rather than by the LLM (see below)
 - 📄 **Spreadsheet import** (.xlsx / .csv) of who to call
-- 🧠 Groq-powered conversational intelligence
+- 🧠 Google Gemini for the conversation, with Groq as a fallback
 - 📞 Automated outbound calling
 - 📝 Live Speech-to-Text transcription using Deepgram
-- 🔊 Natural Text-to-Speech voice responses
+- 🔊 Text-to-Speech voice responses (OpenAI by default; Sarvam, Cartesia or Deepgram by configuration)
 - 📊 Web dashboard with live call status and CSV export
 - ⚡ Low-latency voice pipeline powered by LiveKit
 - 🐳 Docker-ready deployment
@@ -26,7 +28,7 @@ ConverseIQ is a production-ready AI voice platform that enables businesses to au
 ## 🏗️ Architecture
 
 ```text
-Customer
+Candidate (phone call over SIP)
     │
     ▼
 LiveKit Voice Pipeline
@@ -35,14 +37,37 @@ LiveKit Voice Pipeline
 Deepgram Speech-to-Text
     │
     ▼
-Groq LLM
+LLM: Google Gemini (Groq as fallback)
     │
     ▼
-Deepgram Text-to-Speech
+Text-to-Speech: OpenAI by default (Sarvam / Cartesia / Deepgram optional)
     │
     ▼
-AI Voice Response
+Spoken reply to the candidate
 ```
+
+## 🧮 How scoring works
+
+The LLM does not give marks. During the call the agent only captures raw
+answers: years of experience, top skills, expected pay, relocation and notice
+period. The dashboard then scores those answers with plain arithmetic
+([`dashboard/lib/screening.ts`](dashboard/lib/screening.ts)):
+
+- The enabled questions split 100 points evenly.
+- Each answer is compared with what the campaign asked for (minimum
+  experience, wanted skills, budget, relocation, longest workable notice).
+- A candidate who says they are not interested is marked declined, whatever
+  else they said.
+- Ties go to the candidate who answered more questions.
+
+Two reasons for keeping the LLM out of the number: the same answers always
+get the same score, and changing the criteria re-ranks finished calls without
+phoning anyone again. After each call the LLM writes a summary with key
+points and concerns; that report sits beside the score and never changes it.
+
+A score reflects only what the candidate said on the call. It has not been
+checked against human recruiter ratings, so treat the ranking as a shortlist
+to review, not a hiring decision.
 
 ---
 
@@ -50,10 +75,12 @@ AI Voice Response
 
 | Category | Technologies |
 |----------|--------------|
-| Backend | Python, FastAPI |
-| Frontend | Next.js, TypeScript |
+| Voice agent | Python, LiveKit Agents |
+| Optional post-call summary service | Python, Flask |
+| Dashboard and its API routes | Next.js, TypeScript |
 | Voice Infrastructure | LiveKit |
 | Speech Recognition | Deepgram |
+| Text-to-Speech | OpenAI (default), Sarvam, Cartesia, Deepgram |
 | Large Language Model | Google Gemini 3.5 Flash Lite (Groq GPT-OSS as fallback) |
 | Deployment | Docker |
 
@@ -333,13 +360,15 @@ pip install -r requirements.txt
 
 # 📌 Use Cases
 
-- Customer Support
-- Appointment Booking
-- Sales Outreach
-- Lead Qualification
-- Call Automation
-- Voice Assistants
-- Helpdesk Automation
+Built and tested for:
+
+- First-round candidate screening
+
+Example prompts included in the dashboard, not separately tested:
+
+- Appointment reminders
+- Post-purchase surveys
+- Lead qualification
 
 ---
 

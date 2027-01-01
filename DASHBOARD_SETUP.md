@@ -5,7 +5,7 @@ on the internet, see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## 🎯 What it does
 
-- **Structured screening** — up to 4 questions, asked on script; the agent will
+- **Structured screening** — up to 5 questions, asked on script; the agent will
   not answer questions about pay bands, benefits or process
 - **Deterministic scoring** — answers marked out of 100 by arithmetic, not by
   the model's opinion, so identical answers always score identically
@@ -114,7 +114,7 @@ anything it names before making a call.
 
 ## 📱 How to use
 
-**Campaign tab** — enable up to four questions and set the thresholds they are
+**Campaign tab** — enable up to five questions and set the thresholds they are
 scored against. The generated agent script is shown beside them; that script is
 what the bot is bound to on every call in the campaign.
 

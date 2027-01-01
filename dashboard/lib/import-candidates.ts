@@ -156,12 +156,21 @@ function parseCsv(text: string): string[][] {
 
 // --- column detection ------------------------------------------------------
 
-const PHONE_HEADERS = ['phone', 'mobile', 'number', 'contact', 'cell', 'whatsapp', 'tel'];
-const NAME_HEADERS = ['name', 'candidate', 'full name', 'first name', 'fullname'];
+// In priority order: the vaguer words come last, so "Mobile" beats
+// "Employee Number" and "Contact Name" is not mistaken for the phone column.
+const PHONE_HEADERS = ['phone', 'mobile', 'whatsapp', 'cell', 'tel', 'telephone', 'contact', 'number'];
+const NAME_HEADERS = ['full name', 'fullname', 'first name', 'name', 'candidate'];
+
+/** Whole-word match, so "tel" does not fire on "Patel" or "cell" on "Marcella". */
+function hasWord(cell: string, word: string): boolean {
+  return new RegExp(`(^|[^a-z])${word}([^a-z]|$)`).test(cell);
+}
 
 function looksLikeHeader(cells: string[]): boolean {
+  // A row that contains a dialable number is data, whatever words are in it.
+  if (cells.some((c) => normalizePhone(c))) return false;
   const lower = cells.map((c) => c.trim().toLowerCase());
-  return lower.some((c) => PHONE_HEADERS.some((h) => c.includes(h)) || NAME_HEADERS.some((h) => c.includes(h)));
+  return lower.some((c) => [...PHONE_HEADERS, ...NAME_HEADERS].some((h) => hasWord(c, h)));
 }
 
 function findColumn(header: string[], candidates: string[]): number {
@@ -171,8 +180,10 @@ function findColumn(header: string[], candidates: string[]): number {
     const i = lower.indexOf(want);
     if (i !== -1) return i;
   }
-  for (let i = 0; i < lower.length; i++) {
-    if (candidates.some((h) => lower[i].includes(h))) return i;
+  // Then by keyword priority rather than by column position.
+  for (const want of candidates) {
+    const i = lower.findIndex((c) => hasWord(c, want));
+    if (i !== -1) return i;
   }
   return -1;
 }
@@ -230,7 +241,12 @@ export async function parseCandidateFile(file: File): Promise<ImportResult> {
   let phoneCol = hasHeader ? findColumn(header, PHONE_HEADERS) : -1;
   let nameCol = hasHeader ? findColumn(header, NAME_HEADERS) : -1;
 
+  // A header can point at the wrong column ("Contact" holding names). If the
+  // chosen one has no dialable numbers at all, trust the data instead.
+  if (phoneCol !== -1 && !body.some((r) => normalizePhone(r[phoneCol] ?? ''))) phoneCol = -1;
   if (phoneCol === -1) phoneCol = guessPhoneColumn(body);
+  // One column cannot be both, or the agent greets people by phone number.
+  if (nameCol === phoneCol) nameCol = -1;
   if (phoneCol === -1) {
     throw new Error(
       'No phone column found. Add a "Phone" header, or make sure one column holds numbers like +919876543210.'

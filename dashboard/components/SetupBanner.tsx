@@ -1,105 +1,66 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
-
-interface Health {
-  livekitReady: boolean;
-  telephonyReady: boolean;
-  missingRequired: string[];
-  missingTelephony: string[];
-  livekitHost: string | null;
-  outboundNumber: string | null;
-}
+import type { HealthState } from '@/lib/use-calls';
+import { Notice } from '@/components/ui';
 
 /**
- * Tells you exactly what is missing before you try to call someone.
+ * Says exactly what is missing before anyone tries to place a call.
  *
- * Without this the first "Make Call" click just failed with a generic error,
- * which is indistinguishable from a broken trunk.
+ * Without this the first call just failed with a generic error, which is
+ * indistinguishable from a broken trunk. Renders nothing once calling works
+ * and nothing is worth saying.
  */
-export default function SetupBanner({ onReady }: { onReady?: (ready: boolean) => void }) {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [failed, setFailed] = useState(false);
+export default function SetupBanner({ health }: { health: HealthState }) {
+  if (health.state === 'loading') return null;
 
-  useEffect(() => {
-    fetch('/api/health')
-      .then((r) => r.json())
-      .then((h: Health) => {
-        setHealth(h);
-        onReady?.(h.telephonyReady);
-      })
-      .catch(() => setFailed(true));
-  }, [onReady]);
-
-  if (failed) {
+  if (health.state === 'error') {
     return (
-      <Shell tone="error">
-        <AlertTriangle size={18} className="mt-0.5 shrink-0" />
-        <div>Could not reach the dashboard API. Is the server running?</div>
-      </Shell>
+      <Notice tone="error">
+        Could not reach the dashboard API, so calls cannot be placed. Check the server is running,
+        then reload.
+      </Notice>
     );
   }
 
-  if (!health) {
+  const h = health.health;
+
+  if (h.telephonyReady) {
     return (
-      <Shell tone="neutral">
-        <Loader2 size={18} className="mt-0.5 shrink-0 animate-spin" />
-        <div>Checking configuration…</div>
-      </Shell>
+      <Notice tone="info">
+        Connected to <span className="font-mono text-ink">{h.livekitHost}</span>
+        {h.outboundNumber && (
+          <>
+            , calling from <span className="font-mono text-ink">{h.outboundNumber}</span>
+          </>
+        )}
+        . The agent worker (<code className="font-mono text-ink">python agent.py start</code>) must
+        be running, or nobody joins the call.
+      </Notice>
     );
   }
 
-  if (health.telephonyReady) {
-    return (
-      <Shell tone="ok">
-        <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
-        <div>
-          Connected to <span className="font-mono text-white">{health.livekitHost}</span>
-          {health.outboundNumber && (
-            <>
-              {' · calling from '}
-              <span className="font-mono text-white">{health.outboundNumber}</span>
-            </>
-          )}
-          . Make sure <code className="font-mono text-white">python agent.py start</code> is running, or the agent
-          will never join the call.
-        </div>
-      </Shell>
-    );
-  }
-
-  const missing = [...health.missingRequired, ...health.missingTelephony];
+  const missing = [...h.missingRequired, ...h.missingTelephony];
 
   return (
-    <Shell tone="warn">
-      <AlertTriangle size={18} className="mt-0.5 shrink-0" />
-      <div className="space-y-2">
-        <p className="font-semibold text-amber-200">Calling is disabled — {missing.length} variable(s) not set.</p>
-        <div className="flex flex-wrap gap-2">
-          {missing.map((k) => (
-            <code key={k} className="px-2 py-0.5 rounded bg-black/40 border border-amber-500/30 text-xs font-mono">
-              {k}
-            </code>
-          ))}
-        </div>
-        <p className="text-amber-200/70 text-xs">
-          Add them to <code className="font-mono">dashboard/.env.local</code> and restart, or set them under
-          Settings → Environment Variables in your Vercel project and redeploy.
-        </p>
+    <Notice tone="warn">
+      <p className="font-medium">
+        Calling is off: {missing.length} setting{missing.length === 1 ? ' is' : 's are'} missing.
+      </p>
+      <div className="flex flex-wrap gap-1.5 mt-2">
+        {missing.map((k) => (
+          <code
+            key={k}
+            className="px-1.5 py-0.5 rounded bg-canvas border border-watch/30 text-xs font-mono"
+          >
+            {k}
+          </code>
+        ))}
       </div>
-    </Shell>
-  );
-}
-
-function Shell({ tone, children }: { tone: 'ok' | 'warn' | 'error' | 'neutral'; children: React.ReactNode }) {
-  const tones = {
-    ok: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200',
-    warn: 'bg-amber-500/10 border-amber-500/30 text-amber-100',
-    error: 'bg-red-500/10 border-red-500/30 text-red-200',
-    neutral: 'bg-white/5 border-white/10 text-gray-300',
-  };
-  return (
-    <div className={`w-full flex gap-3 items-start p-4 rounded-xl border text-sm ${tones[tone]}`}>{children}</div>
+      <p className="text-ink-2 text-xs mt-2">
+        Add them to <code className="font-mono">dashboard/.env.local</code> and restart, or set
+        them in your host&rsquo;s environment settings and redeploy. Everything else in the console
+        works without them.
+      </p>
+    </Notice>
   );
 }

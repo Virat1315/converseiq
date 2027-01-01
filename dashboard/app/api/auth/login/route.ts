@@ -69,7 +69,10 @@ export async function POST(request: Request) {
   let password: string | undefined;
   let username: string | undefined;
   try {
-    ({ password, username } = await request.json());
+    const body = await request.json();
+    // Anything but strings would reach charCodeAt in safeEqual and throw.
+    if (typeof body?.password === 'string') password = body.password;
+    if (typeof body?.username === 'string') username = body.username;
   } catch {
     return NextResponse.json({ error: 'Request body must be JSON' }, { status: 400 });
   }

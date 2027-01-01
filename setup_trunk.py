@@ -17,14 +17,14 @@ async def main():
     lkapi = api.LiveKitAPI()
     sip = lkapi.sip
     
-    trunk_id = os.getenv("OUTBOUND_TRUNK_ID")
+    trunk_id = os.getenv("VOBIZ_SIP_TRUNK_ID") or os.getenv("OUTBOUND_TRUNK_ID")
     address = os.getenv("VOBIZ_SIP_DOMAIN")
     username = os.getenv("VOBIZ_USERNAME")
     password = os.getenv("VOBIZ_PASSWORD")
     number = os.getenv("VOBIZ_OUTBOUND_NUMBER")
     
     if not trunk_id:
-        print("Error: OUTBOUND_TRUNK_ID not found in .env")
+        print("Error: VOBIZ_SIP_TRUNK_ID not found in .env")
         return
 
     print(f"Updating SIP Trunk: {trunk_id}")

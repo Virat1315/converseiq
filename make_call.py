@@ -40,7 +40,7 @@ async def main():
     api_secret = os.getenv("LIVEKIT_API_SECRET")
 
     if not (url and api_key and api_secret):
-        print("Error: LiveKit credentials missing in .env.local")
+        print("Error: LiveKit credentials missing in .env")
         return
 
     # 2. Setup API Client
@@ -58,7 +58,7 @@ async def main():
         # We explicitly tell LiveKit to send the 'outbound-caller' agent to this room.
         # We pass the phone number in the 'metadata' field so the agent knows who to dial.
         dispatch_request = api.CreateAgentDispatchRequest(
-            agent_name="outbound-caller", # Must match agent.py
+            agent_name=os.getenv("LIVEKIT_AGENT_NAME", "outbound-caller"), # Must match agent.py
             room=room_name,
             metadata=json.dumps({"phone_number": phone_number})
         )

@@ -29,9 +29,14 @@ export function usernameRequired(): boolean {
  * Local development stays open — the trunk is only reachable from your own
  * machine, and a password prompt on every `npm run dev` is friction with no
  * security benefit. Anything deployed is gated.
+ *
+ * "Deployed" means Vercel or any production build, so `next start` on a VPS or
+ * in Docker is gated too. REQUIRE_AUTH=1 forces the gate on in development;
+ * REQUIRE_AUTH=0 turns it off for a production build on a private network.
  */
 export function authRequired(): boolean {
-  return process.env.VERCEL === '1' || process.env.REQUIRE_AUTH === '1';
+  if (process.env.REQUIRE_AUTH === '1' || process.env.VERCEL === '1') return true;
+  return process.env.NODE_ENV === 'production' && process.env.REQUIRE_AUTH !== '0';
 }
 
 function signingSecret(): string {

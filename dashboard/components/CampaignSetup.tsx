@@ -51,7 +51,7 @@ export default function CampaignSetup({
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <div className="space-y-5">
         <Card className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-white">Role</h2>
+          <h2 className="text-sm font-semibold text-ink">Role</h2>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Position">
               <input
@@ -84,7 +84,7 @@ export default function CampaignSetup({
               className={inputClass}
             >
               {LANGUAGES.map((l) => (
-                <option key={l.id} value={l.id} className="bg-neutral-900">
+                <option key={l.id} value={l.id} className="bg-panel">
                   {l.label}
                 </option>
               ))}
@@ -94,12 +94,12 @@ export default function CampaignSetup({
 
         <Card className="p-5 space-y-4">
           <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold text-white">Questions</h2>
-            <span className="text-[11px] text-neutral-500">
+            <h2 className="text-sm font-semibold text-ink">Questions</h2>
+            <span className="text-xs text-muted">
               {criteria.questions.length} of {MAX_QUESTIONS}
             </span>
           </div>
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-muted">
             The agent asks only these, one at a time, and refuses to answer anything else.
           </p>
           <div className="space-y-2.5">
@@ -112,19 +112,20 @@ export default function CampaignSetup({
                       checked={on}
                       onChange={(v) => toggleQuestion(q.id, v)}
                       label=""
+                      ariaLabel={`Ask about ${q.label.toLowerCase()}`}
                     />
                   </div>
                   <div className={on ? '' : 'opacity-40'}>
-                    <p className="text-sm text-white">{q.label}</p>
-                    <p className="text-xs text-neutral-500">&ldquo;{q.ask}&rdquo;</p>
+                    <p className="text-sm text-ink">{q.label}</p>
+                    <p className="text-xs text-muted">&ldquo;{q.ask}&rdquo;</p>
                   </div>
                 </div>
               );
             })}
           </div>
           {atLimit && (
-            <p className="text-[11px] text-neutral-600">
-              Four is the cap — screening calls that run longer get hung up on.
+            <p className="text-xs text-muted">
+              That is the maximum. Longer screening calls get hung up on.
             </p>
           )}
           {criteria.questions.length === 0 && (
@@ -134,8 +135,8 @@ export default function CampaignSetup({
 
         {criteria.questions.includes('skills') && (
           <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-white">Skills the role wants</h2>
-            <p className="text-xs text-neutral-500">
+            <h2 className="text-sm font-semibold text-ink">Skills the role wants</h2>
+            <p className="text-xs text-muted">
               The candidate&rsquo;s answer is matched against these. They are never read out on
               the call, so nobody can just repeat them back.
             </p>
@@ -157,7 +158,7 @@ export default function CampaignSetup({
               {criteria.desiredSkills.map((s) => (
                 <span
                   key={s}
-                  className="px-2 py-0.5 rounded text-[11px] bg-white/5 border border-white/10 text-neutral-300"
+                  className="px-2 py-0.5 rounded text-xs bg-white/5 border border-line text-ink-2"
                 >
                   {s}
                 </span>
@@ -173,8 +174,8 @@ export default function CampaignSetup({
         )}
 
         <Card className="p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-white">Scoring thresholds</h2>
-          <p className="text-xs text-neutral-500">
+          <h2 className="text-sm font-semibold text-ink">Scoring thresholds</h2>
+          <p className="text-xs text-muted">
             Enabled questions split 100 points evenly. Changing these re-ranks everyone instantly —
             no one needs to be called again.
           </p>
@@ -189,7 +190,7 @@ export default function CampaignSetup({
                   onChange={(e) => set('minYearsExperience', Number(e.target.value))}
                   className={inputClass}
                 />
-                <span className="absolute right-3 top-2 text-xs text-neutral-600">yrs</span>
+                <span className="absolute right-3 top-2 text-xs text-muted">yrs</span>
               </div>
             </Field>
 
@@ -202,7 +203,7 @@ export default function CampaignSetup({
                   onChange={(e) => set('maxBudgetLpa', Number(e.target.value))}
                   className={inputClass}
                 />
-                <span className="absolute right-3 top-2 text-xs text-neutral-600">LPA</span>
+                <span className="absolute right-3 top-2 text-xs text-muted">LPA</span>
               </div>
             </Field>
 
@@ -215,7 +216,7 @@ export default function CampaignSetup({
                   onChange={(e) => set('maxNoticeDays', Number(e.target.value))}
                   className={inputClass}
                 />
-                <span className="absolute right-3 top-2 text-xs text-neutral-600">days</span>
+                <span className="absolute right-3 top-2 text-xs text-muted">days</span>
               </div>
             </Field>
 
@@ -239,15 +240,15 @@ export default function CampaignSetup({
 
       <Card className="p-5 space-y-3 lg:sticky lg:top-4 h-fit">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold text-white">Agent script</h2>
-          <span className="text-[11px] text-neutral-600">generated</span>
+          <h2 className="text-sm font-semibold text-ink">Agent script</h2>
+          <span className="text-xs text-muted">generated</span>
         </div>
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-muted">
           Sent with every call in this campaign — this is what the agent is bound to.
           &ldquo;{SAMPLE_CANDIDATE_NAME}&rdquo; is a placeholder; each call gets that
           candidate&rsquo;s real name.
         </p>
-        <pre className="text-[11px] leading-relaxed text-neutral-400 bg-black/40 border border-white/5 rounded-lg p-3 overflow-auto max-h-[28rem] whitespace-pre-wrap font-mono">
+        <pre className="text-xs leading-relaxed text-ink-2 bg-canvas border border-line rounded-lg p-3 overflow-auto max-h-[28rem] whitespace-pre-wrap font-mono">
           {script}
         </pre>
       </Card>

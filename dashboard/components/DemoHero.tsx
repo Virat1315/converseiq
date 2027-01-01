@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, ExternalLink } from 'lucide-react';
 import DemoPlayer from '@/components/DemoPlayer';
 import { resolveDemoSource } from '@/lib/demo-video';
@@ -17,11 +17,17 @@ export default function DemoHero() {
   const [open, setOpen] = useState<boolean | null>(null);
   const demo = resolveDemoSource(process.env.NEXT_PUBLIC_DEMO_VIDEO_URL);
 
-  // Read on first render on the client only; `null` keeps server and client
-  // markup identical until then.
-  if (open === null && typeof window !== 'undefined') {
-    setOpen(window.localStorage.getItem(HIDDEN_KEY) !== '1');
-  }
+  // Read after mount; `null` keeps server and client markup identical until
+  // then. Storage can throw in private mode, in which case the demo shows.
+  useEffect(() => {
+    let hidden = false;
+    try {
+      hidden = window.localStorage.getItem(HIDDEN_KEY) === '1';
+    } catch {
+      // Fall through with the demo visible.
+    }
+    setOpen(!hidden);
+  }, []);
 
   const toggle = () => {
     const next = !open;
@@ -38,7 +44,7 @@ export default function DemoHero() {
       <div className="flex items-center justify-between">
         <button
           onClick={toggle}
-          className="flex items-center gap-1.5 text-xs text-neutral-500 hover:text-white transition min-h-[36px] pr-2"
+          className="flex items-center gap-1.5 text-xs text-muted hover:text-ink transition min-h-[36px] pr-2"
         >
           <ChevronDown
             size={13}
@@ -52,7 +58,7 @@ export default function DemoHero() {
             href={demo.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[11px] text-neutral-600 hover:text-white transition inline-flex items-center gap-1 min-h-[36px] pl-2"
+            className="text-xs text-muted hover:text-ink transition inline-flex items-center gap-1 min-h-[36px] pl-2"
           >
             Open original <ExternalLink size={10} />
           </a>
@@ -62,7 +68,7 @@ export default function DemoHero() {
       {open && (
         <>
           {demo.kind === 'iframe' && (
-            <div className="relative w-full rounded-xl overflow-hidden border border-white/10 bg-black aspect-video">
+            <div className="relative w-full rounded-lg overflow-hidden border border-line bg-black aspect-video">
               <iframe
                 src={demo.src}
                 title="ConverseIQ demo"
@@ -79,7 +85,7 @@ export default function DemoHero() {
               controls
               playsInline
               preload="metadata"
-              className="w-full rounded-xl border border-white/10 bg-black aspect-video"
+              className="w-full rounded-lg border border-line bg-black aspect-video"
             />
           )}
 

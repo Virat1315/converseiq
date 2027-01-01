@@ -242,11 +242,19 @@ export async function dispatchCall(opts: DispatchOptions): Promise<DispatchResul
     );
   }
 
-  const info = await sipClient.createSipParticipant(trunkId, phoneNumber, roomName, {
-    participantIdentity,
-    participantName: 'Customer',
-    participantMetadata: metadata,
-  });
+  let info;
+  try {
+    info = await sipClient.createSipParticipant(trunkId, phoneNumber, roomName, {
+      participantIdentity,
+      participantName: candidateName || 'Candidate',
+      participantMetadata: metadata,
+    });
+  } catch (e) {
+    // The dial failed (trunk auth, bad number). Remove the room, or the agent
+    // that already joined sits in it waiting for a call that never comes.
+    await roomService.deleteRoom(roomName).catch(() => {});
+    throw e;
+  }
 
   return {
     phoneNumber,

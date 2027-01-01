@@ -23,6 +23,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Request body must be JSON' }, { status: 400 });
   }
 
+  // `null` and arrays are valid JSON but not a request.
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'Request body must be a JSON object' }, { status: 400 });
+  }
+
+  // These end up in the room metadata the agent reads. A non-string value
+  // there crashes the agent after the phone is already ringing.
+  const text = (value: unknown, max: number) =>
+    typeof value === 'string' ? value.slice(0, max) : undefined;
+
   const raw = (body.to || body.phoneNumber) as string | undefined;
   if (!raw || typeof raw !== 'string') {
     return NextResponse.json({ error: 'Phone number is required' }, { status: 400 });
@@ -39,14 +49,14 @@ export async function POST(request: Request) {
   try {
     const result = await dispatchCall({
       phoneNumber,
-      prompt: body.prompt as string | undefined,
-      callId: body.callId as string | undefined,
-      modelProvider: body.modelProvider as string | undefined,
-      voiceId: body.voiceId as string | undefined,
-      ttsProvider: body.ttsProvider as string | undefined,
-      candidateName: body.candidateName as string | undefined,
-      screeningInstructions: body.screeningInstructions as string | undefined,
-      language: body.language as string | undefined,
+      prompt: text(body.prompt, 8000),
+      callId: text(body.callId, 80),
+      modelProvider: text(body.modelProvider, 40),
+      voiceId: text(body.voiceId, 80),
+      ttsProvider: text(body.ttsProvider, 40),
+      candidateName: text(body.candidateName, 120),
+      screeningInstructions: text(body.screeningInstructions, 8000),
+      language: text(body.language, 20),
     });
 
     return NextResponse.json({
@@ -55,7 +65,7 @@ export async function POST(request: Request) {
       roomName: result.roomName,
       dispatchId: result.sipCallId,
       participantIdentity: result.participantIdentity,
-      callId: (body.callId as string) || result.roomName,
+      callId: text(body.callId, 80) || result.roomName,
     });
   } catch (e) {
     if (e instanceof ConfigError) {

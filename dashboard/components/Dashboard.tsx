@@ -1,34 +1,48 @@
 'use client';
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { ListChecks, LogOut, Sliders, Users } from 'lucide-react';
+import { useCallback, useSyncExternalStore } from 'react';
+import {
+  CirclePlay,
+  LayoutDashboard,
+  ListChecks,
+  LogOut,
+  SlidersHorizontal,
+  Users,
+} from 'lucide-react';
 import CampaignSetup from '@/components/CampaignSetup';
 import CandidatesPanel from '@/components/CandidatesPanel';
-import ResultsPanel from '@/components/ResultsPanel';
-import SetupBanner from '@/components/SetupBanner';
-import { criteriaStore } from '@/lib/call-store';
+import OverviewView from '@/components/views/OverviewView';
+import ResultsView from '@/components/views/ResultsView';
+import CandidateView from '@/components/views/CandidateView';
+import GuideView from '@/components/views/GuideView';
+import { Badge, Button } from '@/components/ui';
+import { callStore, criteriaStore } from '@/lib/call-store';
+import { hrefFor, navigate, useRoute, type View } from '@/lib/route';
 import { DEFAULT_CRITERIA, type CampaignCriteria } from '@/lib/screening';
+import { isLive, useCallPolling, useCalls, useHealth } from '@/lib/use-calls';
 
-type Tab = 'campaign' | 'candidates' | 'results';
-
-const TABS: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
-  { id: 'campaign', label: 'Campaign', icon: <Sliders size={14} /> },
-  { id: 'candidates', label: 'Candidates', icon: <Users size={14} /> },
-  { id: 'results', label: 'Results', icon: <ListChecks size={14} /> },
+const NAV: Array<{ view: View; label: string; icon: React.ReactNode }> = [
+  { view: 'overview', label: 'Overview', icon: <LayoutDashboard size={16} /> },
+  { view: 'campaign', label: 'Campaign', icon: <SlidersHorizontal size={16} /> },
+  { view: 'candidates', label: 'Candidates', icon: <Users size={16} /> },
+  { view: 'results', label: 'Results', icon: <ListChecks size={16} /> },
+  { view: 'guide', label: 'How it works', icon: <CirclePlay size={16} /> },
 ];
 
-export default function Dashboard() {
-  const [tab, setTab] = useState<Tab>('candidates');
+const TITLES: Record<View, string> = {
+  overview: 'Overview',
+  campaign: 'Campaign',
+  candidates: 'Candidates',
+  results: 'Results',
+  guide: 'How it works',
+  candidate: 'Candidate',
+};
 
-  // Only show Sign out where there is a session to sign out of — locally the
-  // gate is off, so the button would do nothing.
-  const [gated, setGated] = useState(false);
-  useEffect(() => {
-    fetch('/api/health')
-      .then((r) => r.json())
-      .then((h) => setGated(Boolean(h.authRequired)))
-      .catch(() => {});
-  }, []);
+export default function Dashboard() {
+  const route = useRoute();
+  const calls = useCalls();
+  const health = useHealth();
+  useCallPolling(calls);
 
   // Saved criteria live in localStorage, which only exists on the client.
   // useSyncExternalStore hands React a server snapshot (the defaults) and a
@@ -38,54 +52,136 @@ export default function Dashboard() {
     useCallback(() => criteriaStore.getSnapshot(DEFAULT_CRITERIA), []),
     useCallback(() => criteriaStore.getServerSnapshot(DEFAULT_CRITERIA), [])
   );
-
   const updateCriteria = (c: CampaignCriteria) => criteriaStore.save(c);
 
+  const gated = health.state === 'ready' && Boolean(health.health.authRequired);
+  const hasSample = calls.some((c) => c.sample);
+  const liveCount = calls.filter((c) => isLive(c.status)).length;
+  // The candidate page belongs to Results in the navigation.
+  const activeNav: View = route.view === 'candidate' ? 'results' : route.view;
+
+  const signOut = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    window.location.href = '/login';
+  };
+
   return (
-    <div className="space-y-6">
-      <SetupBanner />
+    <div className="min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+      {/* Sidebar on desktop; a single scrolling row on narrow screens. */}
+      <aside className="bg-panel border-b lg:border-b-0 lg:border-r border-line lg:sticky lg:top-0 lg:h-screen flex lg:flex-col">
+        <a href={hrefFor('overview')} className="flex items-center gap-2.5 px-4 lg:px-5 h-14 shrink-0">
+          <span className="w-7 h-7 rounded-md bg-accent-fill text-white text-sm font-semibold flex items-center justify-center">
+            C
+          </span>
+          <span className="text-sm font-semibold text-ink hidden sm:block">ConverseIQ</span>
+        </a>
 
-      {/* Scrolls rather than wraps on narrow screens, so the tab row stays one line. */}
-      <nav className="flex gap-1 border-b border-white/10 items-center overflow-x-auto">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`px-3 sm:px-4 py-2.5 text-sm font-medium transition flex items-center gap-2 border-b-2 -mb-px whitespace-nowrap shrink-0 ${
-              tab === t.id
-                ? 'text-white border-white'
-                : 'text-neutral-500 border-transparent hover:text-neutral-300'
-            }`}
+        <nav
+          aria-label="Main"
+          className="flex lg:flex-col gap-1 px-2 lg:px-3 lg:py-2 items-center lg:items-stretch overflow-x-auto flex-1"
+        >
+          {NAV.map((item) => {
+            const active = activeNav === item.view;
+            return (
+              <a
+                key={item.view}
+                href={hrefFor(item.view)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex items-center gap-2.5 h-9 px-3 rounded-md text-sm whitespace-nowrap shrink-0 transition-colors ${
+                  active
+                    ? 'bg-raised text-ink font-medium'
+                    : 'text-ink-2 hover:text-ink hover:bg-raised/60'
+                }`}
+              >
+                <span className={active ? 'text-accent' : 'text-muted'}>{item.icon}</span>
+                {item.label}
+                {item.view === 'results' && liveCount > 0 && (
+                  <span className="ml-auto text-xs text-accent nums">{liveCount} live</span>
+                )}
+              </a>
+            );
+          })}
+        </nav>
+
+        <div className="hidden lg:flex flex-col gap-1 px-3 py-3 border-t border-line">
+          <a
+            href="https://github.com/Virat1315/converseiq"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="h-9 px-3 rounded-md text-sm text-ink-2 hover:text-ink hover:bg-raised/60 flex items-center transition-colors"
           >
-            {t.icon}
-            {t.label}
-          </button>
-        ))}
+            Source on GitHub
+          </a>
+          {gated && (
+            <button
+              onClick={signOut}
+              className="h-9 px-3 rounded-md text-sm text-ink-2 hover:text-ink hover:bg-raised/60 flex items-center gap-2.5 transition-colors"
+            >
+              <LogOut size={16} className="text-muted" />
+              Sign out
+            </button>
+          )}
+        </div>
+      </aside>
 
-        {gated && (
-          <button
-            onClick={async () => {
-              await fetch('/api/auth/logout', { method: 'POST' });
-              window.location.href = '/login';
-            }}
-            title="Sign out"
-            className="ml-auto px-3 py-2 text-xs text-neutral-500 hover:text-white transition flex items-center gap-1.5"
-          >
-            <LogOut size={13} />
-            Sign out
-          </button>
-        )}
-      </nav>
+      <div className="min-w-0 overflow-x-clip">
+        <header className="h-14 px-4 sm:px-8 border-b border-line flex items-center gap-3 sticky top-0 bg-canvas/95 backdrop-blur z-10">
+          <h1 className="text-base font-semibold text-ink whitespace-nowrap">{TITLES[route.view]}</h1>
+          <span className="text-sm text-muted truncate hidden lg:block">
+            {criteria.role} at {criteria.company}
+          </span>
 
-      {/* Kept mounted so switching tabs never interrupts a running campaign. */}
-      <div className={tab === 'campaign' ? '' : 'hidden'}>
-        <CampaignSetup criteria={criteria} onChange={updateCriteria} />
-      </div>
-      <div className={tab === 'candidates' ? '' : 'hidden'}>
-        <CandidatesPanel criteria={criteria} onDispatched={() => setTab('results')} />
-      </div>
-      <div className={tab === 'results' ? '' : 'hidden'}>
-        <ResultsPanel criteria={criteria} />
+          <div className="ml-auto flex items-center gap-2 shrink-0">
+            {hasSample && (
+              <>
+                <Badge tone="watch">Sample data</Badge>
+                <Button variant="ghost" onClick={() => callStore.clearSample()}>
+                  Clear sample
+                </Button>
+              </>
+            )}
+            {health.state === 'ready' && (
+              // The Overview notice says the same thing on a phone.
+              <span className="hidden sm:inline-flex">
+                {health.health.telephonyReady ? (
+                  <Badge tone="good">Calling ready</Badge>
+                ) : (
+                  <Badge tone="neutral">Calling not set up</Badge>
+                )}
+              </span>
+            )}
+            {gated && (
+              <Button variant="ghost" onClick={signOut} className="lg:hidden" aria-label="Sign out">
+                <LogOut size={16} />
+              </Button>
+            )}
+          </div>
+        </header>
+
+        <main className="px-4 sm:px-8 py-6 max-w-[1280px]">
+          {route.view === 'overview' && (
+            <OverviewView calls={calls} criteria={criteria} health={health} />
+          )}
+
+          {/* These two stay mounted, so leaving the page never drops a call
+              list that is being built or a batch that is being dialled. */}
+          <div className={route.view === 'campaign' ? '' : 'hidden'}>
+            <CampaignSetup criteria={criteria} onChange={updateCriteria} />
+          </div>
+          <div className={route.view === 'candidates' ? '' : 'hidden'}>
+            <CandidatesPanel
+              criteria={criteria}
+              health={health}
+              onDispatched={() => navigate('results')}
+            />
+          </div>
+
+          {route.view === 'results' && <ResultsView calls={calls} criteria={criteria} />}
+          {route.view === 'candidate' && (
+            <CandidateView calls={calls} criteria={criteria} id={route.id!} />
+          )}
+          {route.view === 'guide' && <GuideView />}
+        </main>
       </div>
     </div>
   );

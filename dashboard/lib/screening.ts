@@ -197,18 +197,22 @@ export interface SkillMatch {
 
 /** Which of the role's desired skills the candidate actually claimed. */
 export function matchSkills(claimed: string[], desired: string[]): SkillMatch {
-  const c = claimed.map(normalizeSkill).filter(Boolean);
-  const d = desired.map(normalizeSkill).filter(Boolean);
+  // Keep both arrays the same length as their inputs. A skill written in a
+  // non-Latin script normalises to an empty string; dropping it would shift
+  // every later index and compare the wrong pair, or read past the end.
+  const c = claimed.map(normalizeSkill);
+  const d = desired.map(normalizeSkill);
+  const same = (x: string, y: string) => Boolean(x) && Boolean(y) && skillsEqual(x, y);
 
-  const matched = desired.filter((_, i) => c.some((x) => skillsEqual(x, d[i])));
-  const missing = desired.filter((_, i) => !c.some((x) => skillsEqual(x, d[i])));
-  const extra = claimed.filter((_, i) => !d.some((y) => skillsEqual(c[i], y)));
+  const matched = desired.filter((_, i) => c.some((x) => same(x, d[i])));
+  const missing = desired.filter((_, i) => !c.some((x) => same(x, d[i])));
+  const extra = claimed.filter((_, i) => !d.some((y) => same(c[i], y)));
 
   return {
     matched,
     missing,
     extra,
-    ratio: d.length === 0 ? 0 : matched.length / d.length,
+    ratio: desired.length === 0 ? 0 : matched.length / desired.length,
   };
 }
 
@@ -322,7 +326,10 @@ export function scoreCandidate(
       const v = answers.yearsExperience;
       if (v !== null && v !== undefined) {
         // Zero marks at "no experience at all"; full at the required minimum.
-        ratio = falloff(v, criteria.minYearsExperience, 0);
+        // With no minimum there is nothing to fall short of. Without this
+        // guard falloff(v, 0, 0) reads as "lower is better" and gives the most
+        // experienced candidate zero.
+        ratio = criteria.minYearsExperience <= 0 ? 1 : falloff(v, criteria.minYearsExperience, 0);
         detail = `${v} yrs vs ${criteria.minYearsExperience} required`;
       }
     } else if (id === 'salary') {
@@ -457,7 +464,11 @@ OPENING — do this first, before anything else:
 - Greet ${greetBy}.
 - Say you are calling from ${criteria.company} about a ${criteria.role} opening there.
 - Say WHY you are calling them: their profile came through for this role, and you need a few quick details to pass to the recruiter. An unexpected call is unsettling until the person knows what it is about and that it is short.
-- Ask whether they would be more comfortable continuing in English or ${criteria.languageLabel || 'Hindi'}, and then speak that language for the rest of the call.
+${
+    criteria.language === 'en-IN'
+      ? '- Speak English for the whole call.'
+      : `- Ask whether they would be more comfortable continuing in English or ${criteria.languageLabel || 'Hindi'}, and then speak that language for the rest of the call.`
+  }
 Keep the opening to two or three short sentences.
 
 If at any point they ask why you are calling, who gave them their number, or how long this will take, answer plainly: ${criteria.company} is hiring for the ${criteria.role} role, their profile came up as a potential fit, and you have ${enabled.length} quick questions that take about a minute. That is context about the call itself, so it is always allowed — it is the only thing you may explain.

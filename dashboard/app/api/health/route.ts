@@ -15,10 +15,19 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const status = configStatus();
 
+  // A value with no scheme ("my-project.livekit.cloud") makes new URL throw,
+  // and this is the route meant to explain a bad configuration.
+  let livekitHost: string | null = null;
+  try {
+    if (process.env.LIVEKIT_URL) livekitHost = new URL(process.env.LIVEKIT_URL).host;
+  } catch {
+    livekitHost = null;
+  }
+
   return NextResponse.json({
     ...status,
     // Non-secret hints the setup panel can display.
-    livekitHost: process.env.LIVEKIT_URL ? new URL(process.env.LIVEKIT_URL).host : null,
+    livekitHost,
     outboundNumber: process.env.VOBIZ_OUTBOUND_NUMBER || null,
     transferNumber: process.env.DEFAULT_TRANSFER_NUMBER || null,
     // Whether this deployment is gated. Reaching this route at all means the

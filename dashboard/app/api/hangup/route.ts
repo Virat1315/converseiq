@@ -13,15 +13,17 @@ export const dynamic = 'force-dynamic';
  * phone. Deleting an already-gone room is a no-op, so this is safe to retry.
  */
 export async function POST(request: Request) {
-  let roomName: string | undefined;
+  let roomName: unknown;
   try {
-    ({ roomName } = await request.json());
+    roomName = (await request.json())?.roomName;
   } catch {
     return NextResponse.json({ error: 'Request body must be JSON' }, { status: 400 });
   }
 
-  if (!roomName) {
-    return NextResponse.json({ error: 'roomName is required' }, { status: 400 });
+  // Only rooms this dashboard created (see roomNameFor). Without the check the
+  // route would delete any room in the LiveKit project.
+  if (typeof roomName !== 'string' || !/^call-\d+-[a-z0-9]+$/.test(roomName)) {
+    return NextResponse.json({ error: 'roomName must name a call placed from this dashboard' }, { status: 400 });
   }
 
   try {

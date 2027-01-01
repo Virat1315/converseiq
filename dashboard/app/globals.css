@@ -1,12 +1,38 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   Design tokens
+   One neutral ramp, one accent, three status colours. Every component reads
+   from these, so a colour is changed here and nowhere else.
+   --------------------------------------------------------------------------- */
+@theme {
+  --color-canvas: #0a0c10;
+  --color-panel: #10131a;
+  --color-raised: #171b24;
+  --color-line: #222835;
+  --color-line-strong: #323a4b;
+  --color-ink: #eceef2;
+  --color-ink-2: #aeb4c0;
+  --color-muted: #858c9b;
+  --color-accent: #8fa2ff;
+  --color-accent-fill: #4c62dc;
+  --color-accent-fill-hover: #5a70e8;
+  --color-good: #3ecf8e;
+  --color-watch: #f0b429;
+  --color-bad: #f47272;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
 :root {
   color-scheme: dark;
 }
 
 body {
-  color: #fff;
-  background: #0a0a0a;
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  font-family: var(--font-sans);
   /* Stops iOS Safari inflating text in the landscape orientation. */
   -webkit-text-size-adjust: 100%;
 }
@@ -27,7 +53,7 @@ input[type="range"] {
 }
 
 input[type="range"]:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.5);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: 999px;
 }
@@ -115,4 +141,22 @@ input[type="range"]::-moz-range-thumb {
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.15);
   border-radius: 999px;
+}
+
+/* One visible focus ring for every interactive element. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Every number lines up in its column. */
+.nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

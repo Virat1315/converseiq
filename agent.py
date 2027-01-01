@@ -214,7 +214,7 @@ class CallTools(llm.ToolContext):
         )
 
         try:
-            timeout = aiohttp.ClientTimeout(total=20)
+            timeout = aiohttp.ClientTimeout(total=10)
             async with aiohttp.ClientSession(timeout=timeout) as http:
                 async with http.post(
                     url,
@@ -635,7 +635,7 @@ if __name__ == "__main__":
     agents.cli.run_app(
         agents.WorkerOptions(
             entrypoint_fnc=entrypoint,
-            agent_name="outbound-caller",
+            agent_name=os.getenv("LIVEKIT_AGENT_NAME", "outbound-caller"),
             load_threshold=load_threshold,
         )
     )

@@ -46,6 +46,11 @@ export interface CallRecord {
   transcript?: TranscriptLine[] | null;
   /** AI-written read on the call. Arrives a few seconds after the answers. */
   assessment?: CallAssessment | null;
+  /**
+   * True for the made-up records loaded by "Load sample campaign". They are
+   * never dialled and are labelled as sample wherever they appear.
+   */
+  sample?: boolean;
 }
 
 const STORAGE_KEY = 'converseiq.calls.v1';
@@ -106,6 +111,16 @@ export const callStore = {
 
   clear() {
     write([]);
+  },
+
+  /** Insert several records with one write, so listeners fire once. */
+  addMany(records: CallRecord[]) {
+    write([...records, ...read()]);
+  },
+
+  /** Drop the sample records and keep everything real. */
+  clearSample() {
+    write(read().filter((c) => !c.sample));
   },
 
   /** Rooms worth polling /api/status for. */

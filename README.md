@@ -46,6 +46,27 @@ Text-to-Speech: OpenAI by default (Sarvam / Cartesia / Deepgram optional)
 Spoken reply to the candidate
 ```
 
+## 🖥️ The console
+
+The dashboard is a sidebar console with five pages:
+
+| Page | What it is for |
+|---|---|
+| Overview | The funnel (dialled, answered, screened, strong match), estimated spend, the shortlist and calls in progress |
+| Campaign | The role, the questions, the scoring thresholds, and the script the agent is bound to |
+| Candidates | Import a spreadsheet or add numbers, pick a voice, start the calls |
+| Results | Every candidate in a sortable, searchable table, with CSV export |
+| Candidate | One person: score breakdown, AI report, transcript, call cost, call again |
+
+**Try it without a phone line:** press *Load sample campaign* on Overview. It
+fills the console with twelve made-up candidates, labelled as sample data
+everywhere. Their scores are computed by the real scoring code, so changing
+the campaign re-ranks them. Sample candidates can never be dialled.
+
+**Sign-in:** `npm run dev` is open. Any production build (Vercel,
+`next start`, Docker) stays locked until `DASHBOARD_PASSWORD` is set; see
+`dashboard/.env.example`.
+
 ## 🧮 How scoring works
 
 The LLM does not give marks. During the call the agent only captures raw

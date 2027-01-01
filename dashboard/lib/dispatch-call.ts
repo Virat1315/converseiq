@@ -64,7 +64,8 @@ export async function dispatchScreeningCall(args: DispatchArgs): Promise<Dispatc
         ttsProvider,
       }),
     });
-    const data = await res.json();
+    // A gateway timeout answers with HTML, not JSON.
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Dispatch failed (${res.status})`);
 
     callStore.update(record.id, {
@@ -84,7 +85,10 @@ export async function dispatchScreeningCall(args: DispatchArgs): Promise<Dispatc
     const fatal =
       error.includes('Missing environment variable') ||
       error.includes('Calls are only placed between') ||
-      error.includes('Calling is not permitted on');
+      error.includes('Calling is not permitted on') ||
+      // No agent worker, or no session: also the same for everyone.
+      error.includes('Could not put the') ||
+      error.includes('Not signed in');
 
     return { record, ok: false, error, fatal };
   }
